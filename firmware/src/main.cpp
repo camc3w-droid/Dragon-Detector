@@ -3,6 +3,7 @@
 #include "badusb_mode.h"
 #include <Arduino.h>
 #include "app.h"
+#include "rd03d.h"
 #ifdef BOARD_WAVESHARE_P4_KNOB
 #include "p4_radio.h"
 #endif
@@ -389,6 +390,7 @@ void setup(){
   storageBegin();
 #endif
   sdResourcesBegin();badgeInit();audioBegin();detectorBegin();notebookBegin();
+  mmwave::begin(); // RD-03D on the StopWatch Grove port; no-op elsewhere
 #ifndef BOARD_RADAR_LITE
   if(!dragon::vendorRegistryBegin())Serial.println(
 #ifdef BOARD_WAVESHARE_185B

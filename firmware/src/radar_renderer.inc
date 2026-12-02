@@ -34,6 +34,7 @@ static void disc(lv_draw_ctx_t* ctx,int x,int y,int r,uint32_t c,int opa=255){
 #include "rectangular_layout.h"
 #endif
 #include "radar_fx.inc"
+#include "mmwave_radar.inc"
 #ifndef BOARD_RADAR_LITE
 #define RADAR_BACKDROP 1
 // Static radar field painted into PSRAM the first time the radar opens with a
@@ -306,7 +307,7 @@ static RadarLabelPlan* radarLabelPlan=nullptr;
 static unsigned radarLabelCount=0;
 static uint32_t radarFrameBuilt=UINT32_MAX;
 static void radarFrame(uint32_t now){
-  radarFrameBuilt=now;
+  radarFrameBuilt=now;mmwaveFrame();
   static uint32_t sweepAt=0;if(radioEnabled)sweepAt=now;
   radarSweepAt=sweepAt;radarSweepAngle=(sweepAt%6000)*.00104719755f;
   if(!radarPrepared || uint32_t(now-radarPrepared)>=250){
@@ -494,13 +495,14 @@ static void radarDraw(lv_event_t* e){
   radarSweep(ctx);
 #endif
   // Paint low-priority dots first so a coincident tracker cannot cover Axon.
-  for(int i=dotCount-1;i>=0;--i){if(!radarDotCurrent(dots[i]))continue;const auto look=radarDotLook(dots[i],now);
+  const bool rfShown=!mmwaveHidesRf();
+  for(int i=dotCount-1;rfShown&&i>=0;--i){if(!radarDotCurrent(dots[i]))continue;const auto look=radarDotLook(dots[i],now);
 #ifndef BOARD_RADAR_LITE
     // Arcs build their masks before clipping, so skip dots outside this tile.
     if(radarTheme!=24&&!radarTouchesClip(ctx,radarLookBounds(look)))continue;
 #endif
     radarPaintDot(ctx,dots[i],look,theme);}
-  for(unsigned j=0;j<radarLabelCount;++j){auto& plan=radarLabelPlan[j];if(plan.dot<0||plan.dot>=dotCount)continue;auto& dot=dots[plan.dot];if(!radarDotCurrent(dot))continue;
+  for(unsigned j=0;rfShown&&j<radarLabelCount;++j){auto& plan=radarLabelPlan[j];if(plan.dot<0||plan.dot>=dotCount)continue;auto& dot=dots[plan.dot];if(!radarDotCurrent(dot))continue;
     auto& c=contacts[dot.index];const uint32_t age=radarAge(now,c.seen);
     callout(ctx,dot,plan.slot,plan.text,plan.color);
 #ifndef BOARD_RADAR_LITE
@@ -512,6 +514,7 @@ static void radarDraw(lv_event_t* e){
 #endif
     }
   }
+  mmwaveDraw(ctx,now);
 #ifndef BOARD_RADAR_LITE
   if(radarCenterBreathes()&&!radarTouchesClip(ctx,radarCenterBounds()))return;
 #endif
@@ -588,6 +591,7 @@ static bool radarInvalidate(lv_obj_t* radar,uint32_t now){
   }
   radarSweepShown=radarSweepAngle;
   if(!full&&radarCenterBreathes())dirty.add(radarCenterBounds(),SCREEN_RES);
+  mmwaveDirty(dirty,full);
   radarMarksValid=radarMarks!=nullptr;
   long sweepArea=0;for(unsigned i=0;i<bandCount;++i)sweepArea+=bands[i].area();
   const long area=dirty.area()+sweepArea;radarStats.sweepPx=sweepArea;radarStats.markPx=dirty.area();

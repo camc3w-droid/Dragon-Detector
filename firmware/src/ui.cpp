@@ -34,6 +34,7 @@
 #include "rotary_ui.h"
 #include "node_mode.h"
 #include "node_ui.h"
+#include "rd03d.h"
 #if BOARD_HAS_MIC
 #include "voice_recorder.h"
 #endif
@@ -742,6 +743,10 @@ static void build(){
 #elif defined(BOARD_AMOLED_175)
       button(root,"Settings",60,115,240,38,40);button(root,"GPS setup",60,160,240,38,7110);
       button(root,"Recon notebook",60,205,240,38,153);button(root,"Radio health",70,250,220,38,99);
+#elif defined(BOARD_STOPWATCH)
+      button(root,"Settings",60,112,240,38,40);button(root,"Recon notebook",60,156,240,38,153);
+      button(root,mmwave::modeLabel(),60,200,156,38,7300);button(root,mmwave::rangeLabel(),222,200,78,38,7301);
+      button(root,"Radio health",70,244,220,38,99);
 #else
       button(root,"Settings",60,126,240,48,40);button(root,"Recon notebook",60,184,240,48,153);button(root,"Radio health",79,243,202,44,99);
 #endif
@@ -1168,6 +1173,11 @@ static void runAction(int id){
     pending=page;page=Boot;return;
   }
   if(id>=201 && id<=211){trackedContact=-1;channelLock=id-200;setRadio(true);go(Channels);page=Boot;return;}
+#ifdef BOARD_STOPWATCH
+  // RD-03D mmWave radar: OFF -> MIX (RF + mmWave) -> ONLY (mmWave), and range.
+  if(id==7300){mmwave::cycleMode();go(Menu);page=Boot;return;}
+  if(id==7301){mmwave::cycleRange();go(Menu);page=Boot;return;}
+#endif
 #ifndef BOARD_RADAR_LITE
   if(id==7109){
 #ifdef BOARD_WAVESHARE_185B
